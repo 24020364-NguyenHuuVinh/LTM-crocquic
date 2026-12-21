@@ -87,8 +87,8 @@ type Listener struct {
 // Bundle holds the multiplexed QUIC streams wrapped as net.Conn instances plus lifecycle & stats.
 type Bundle struct {
 	connections    []net.Conn
-	controlConn    net.Conn        // dedicated QUIC control stream so Wi-Fi switch never kills TCP control
-	isServer       bool            // true for Listener (Sender), false for Dialer (Receiver)
+	controlConn    net.Conn // dedicated QUIC control stream so Wi-Fi switch never kills TCP control
+	isServer       bool     // true for Listener (Sender), false for Dialer (Receiver)
 	conn           *quic.Conn
 	tr             *quic.Transport // primary transport owning b.conn; closed only in Bundle.Close()
 	pktConn        net.PacketConn
@@ -507,16 +507,14 @@ func PrepareSocket(ctx context.Context, cfg Config, forListener bool) (*Prebound
 	// Run ECDSA certificate generation concurrently with STUN discovery when pre-warming a listener.
 	var certWg sync.WaitGroup
 	if forListener && len(cfg.TicketSecret) > 0 {
-		certWg.Add(1)
-		go func() {
-			defer certWg.Done()
+		certWg.Go(func() {
 			if cert, fp, tk, cErr := generateEphemeralCert(cfg.TicketSecret); cErr == nil {
 				pre.cert = cert
 				pre.certFP = fp
 				pre.ticketKey = tk
 				pre.hasCert = true
 			}
-		}()
+		})
 	}
 
 	if !cfg.DisableSTUN && !cfg.simConfig().active() {

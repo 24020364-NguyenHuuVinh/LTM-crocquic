@@ -204,10 +204,7 @@ func (c *LossyPacketConn) dispatchLoop() {
 			due = append(due, heap.Pop(&c.queue).(delayedPacket))
 		}
 		if len(c.queue) > 0 {
-			nextWait = time.Until(c.queue[0].deliverAt)
-			if nextWait < 0 {
-				nextWait = 0
-			}
+			nextWait = max(time.Until(c.queue[0].deliverAt), 0)
 			hasNext = true
 		}
 		c.queueMu.Unlock()
@@ -268,10 +265,7 @@ func (c *LossyPacketConn) WriteTo(p []byte, addr net.Addr) (int, error) {
 			}
 			sendBase = c.nextSendAt
 		}
-		serNs := (int64(len(p)) * int64(time.Second)) / c.sim.RateBytesPerSec
-		if serNs < 1 {
-			serNs = 1
-		}
+		serNs := max((int64(len(p))*int64(time.Second))/c.sim.RateBytesPerSec, 1)
 		c.nextSendAt = sendBase.Add(time.Duration(serNs))
 	}
 
